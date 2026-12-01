@@ -14,3 +14,7 @@ updates:
     commit-message:
       prefix: "build(deps):"
     target-branch: "main"
+    groups:
+      npm-deps:
+        patterns:
+          - "*"
