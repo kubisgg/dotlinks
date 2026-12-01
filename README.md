@@ -2,7 +2,7 @@
 
 Personal links page with a terminal UI. Runs neofetch-style intro, lists links from external URLs.
 
-**[Live demo](https://kubisgg.pl)**
+**[Live demo](https://kubisgg.dev)**
 
 ---
 
