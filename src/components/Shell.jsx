@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { SiGithub, SiDiscord, SiLetterboxd } from "react-icons/si";
-import { MdEmail } from "react-icons/md";
+import { MdEmail, MdFavorite, MdRefresh, MdStar } from "react-icons/md";
+import { detectClient } from "../lib/client.js";
+import { starParts, timeAgo } from "../lib/film.js";
 
 // https://react-icons.github.io/react-icons
 const ICONS = {
@@ -13,6 +15,11 @@ const ICONS = {
 
 const getIcon = (id) => ICONS[id] ?? null;
 
+// Dimming with opacity also fades the ::selection highlight, so dimmed text
+// gets a pre-mixed color instead.
+const fade = (pct, base = "var(--text)") =>
+  `color-mix(in oklab, ${base} ${pct}%, var(--bg-window))`;
+
 const PROFILE = {
   user: "kubis",
   host: "web",
@@ -20,14 +27,12 @@ const PROFILE = {
 };
 
 const K_ASCII = [
-  "",
-  "",
-  "    ██╗  ██╗     ",
-  "    ██║ ██╔╝     ",
-  "    █████╔╝      ",
-  "    ██╔═██╗      ",
-  "    ██║  ██╗     ",
-  "    ╚═╝  ╚═╝     ",
+  "██╗  ██╗",
+  "██║ ██╔╝",
+  "█████╔╝ ",
+  "██╔═██╗ ",
+  "██║  ██╗",
+  "╚═╝  ╚═╝",
 ];
 
 function useTypewriter(text, speed = 28, start = true) {
@@ -74,36 +79,29 @@ const Cursor = ({ steady }) => (
 );
 
 const InfoRow = ({ k, v }) => (
-  <div style={{ display: "flex", gap: 6, minWidth: 0 }}>
+  <>
     <span
-      style={{
-        color: "var(--accent)",
-        fontWeight: 700,
-        flex: "0 0 auto",
-        minWidth: 56,
-      }}
+      style={{ color: "var(--accent)", fontWeight: 700, whiteSpace: "nowrap" }}
     >
       {k}
     </span>
     <span
       style={{
-        color: "var(--text)",
-        opacity: 0.95,
-        flex: 1,
+        color: fade(95),
         minWidth: 0,
         wordBreak: "break-word",
       }}
     >
       {v}
     </span>
-  </div>
+  </>
 );
 
 function AsciiPortrait() {
   return (
     <pre
+      className="neofetch-art"
       style={{
-        margin: 0,
         fontSize: 12,
         lineHeight: 1.05,
         color: "var(--accent)",
@@ -147,6 +145,7 @@ function LinkRow({ link, selected, onSelect, onOpen, index }) {
       href={link.href}
       target="_blank"
       rel="noopener"
+      data-directory-link
       onClick={() => onOpen(index)}
       onMouseEnter={() => onSelect(index)}
       onFocus={() => onSelect(index)}
@@ -183,7 +182,9 @@ function LinkRow({ link, selected, onSelect, onOpen, index }) {
         </span>
         <span>{link.label}</span>
       </span>
-      <span style={{ opacity: 0.55, fontSize: "0.85em" }}>{link.handle}</span>
+      <span style={{ color: fade(55), fontSize: "0.85em" }}>
+        {link.handle}
+      </span>
     </a>
   );
 }
@@ -254,24 +255,91 @@ const PromptLine = ({ text, cursor }) => (
   </div>
 );
 
-function NeofetchOutput({ bio }) {
+// JetBrains Mono has no star, heart or rewatch glyphs and the OS fallback fonts
+// differ, so these are icons sized to the cap height and lowered by their
+// viewBox padding to sit on the text baseline.
+const GLYPH = { size: "0.92em", style: { verticalAlign: "-0.115em" } };
+const ROUND_GLYPH = { size: "1.1em", style: { verticalAlign: "-0.183em" } };
+
+const starIcons = (n) =>
+  Array.from({ length: n }, (_, i) => <MdStar key={i} {...GLYPH} />);
+
+function Stars({ rating }) {
+  const { full, half, empty } = starParts(rating);
   return (
-    <div
-      style={{
-        display: "flex",
-        gap: 18,
-        padding: "6px 0 8px",
-        alignItems: "flex-start",
-        flexWrap: "wrap",
-      }}
-    >
+    <span role="img" aria-label={`${rating} out of 5 stars`} style={{ letterSpacing: 1 }}>
+      <span style={{ color: "var(--accent)" }}>
+        {starIcons(full)}
+        {half && "½"}
+      </span>
+      <span style={{ color: fade(45, "var(--text-dim)") }}>
+        {starIcons(empty)}
+      </span>
+    </span>
+  );
+}
+
+function FilmValue({ film }) {
+  return (
+    <>
+      <a
+        href={film.url}
+        target="_blank"
+        rel="noopener"
+        className="film-link"
+      >
+        {film.title}
+        {film.year && (
+          <span style={{ color: "var(--text-dim)" }}> ({film.year})</span>
+        )}
+        <span aria-hidden="true" style={{ color: "var(--text-dim)" }}>
+          {" "}
+          ↗
+        </span>
+      </a>
+      <div>
+        {[
+          film.rating != null && <Stars key="r" rating={film.rating} />,
+          film.liked && (
+            <span key="l" role="img" aria-label="liked" style={{ color: "var(--accent)" }}>
+              <MdFavorite {...GLYPH} />
+            </span>
+          ),
+          film.rewatch && (
+            <span
+              key="w"
+              role="img"
+              aria-label="rewatch"
+              title="rewatch"
+              style={{ color: "var(--text-dim)" }}
+            >
+              <MdRefresh {...ROUND_GLYPH} />
+            </span>
+          ),
+        ]
+          .filter(Boolean)
+          .flatMap((el, i) => (i ? [" ", el] : [el]))}
+        {film.watched && (
+          <span style={{ color: "var(--text-dim)" }}>
+            {film.rating != null || film.liked || film.rewatch ? " · " : ""}
+            {timeAgo(film.watched, film.logged)}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
+function NeofetchOutput({ bio, film }) {
+  return (
+    <div className="neofetch">
       <AsciiPortrait />
-      <div style={{ flex: "1 1 180px", minWidth: 0 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ marginBottom: 4 }}>
           <span style={{ color: "var(--accent)", fontWeight: 700 }}>
             {PROFILE.user}
           </span>
-          <span style={{ opacity: 0.7 }}>@</span>
+          <span style={{ color: fade(70) }}>@</span>
           <span style={{ color: "var(--text-dim)", fontWeight: 600 }}>
             {PROFILE.host}
           </span>
@@ -283,11 +351,21 @@ function NeofetchOutput({ bio }) {
             opacity: 0.6,
           }}
         />
-        <InfoRow k="OS" v="kubisOS · rolling" />
-        <InfoRow k="Uptime" v="∞ days" />
-        <InfoRow k="Shell" v="kbsh v1.0.0" />
-        <InfoRow k="Bio" v={bio ?? PROFILE.bio} />
-        <div style={{ marginTop: 6 }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "max-content minmax(0, 1fr)",
+            columnGap: 10,
+            rowGap: 4,
+          }}
+        >
+          <InfoRow k="OS" v="kubisOS · rolling" />
+          <InfoRow k="Uptime" v="∞ days" />
+          <InfoRow k="Shell" v="kbsh v1.0.0" />
+          <InfoRow k="Bio" v={bio ?? PROFILE.bio} />
+          {film && <InfoRow k="Last seen" v={<FilmValue film={film} />} />}
+        </div>
+        <div style={{ marginTop: 10 }}>
           <PaletteRow />
         </div>
       </div>
@@ -299,7 +377,7 @@ function LinksOutput({ links, selected, setSelected }) {
   const open = useCallback((i) => setSelected(i), [setSelected]);
   if (!links) {
     return (
-      <div style={{ padding: "4px 8px", opacity: 0.5 }}>
+      <div style={{ padding: "4px 8px", color: fade(50) }}>
         fetching links<span className="blink">_</span>
       </div>
     );
@@ -372,7 +450,7 @@ function WindowChrome({ children, title }) {
           style={{
             flex: 1,
             textAlign: "center",
-            opacity: 0.6,
+            color: fade(60),
             fontFamily: "var(--mono)",
             letterSpacing: 0.3,
           }}
@@ -392,6 +470,20 @@ export default function App({ links, bio }) {
   const [selected, setSelected] = useState(0);
   const [skipIntro, setSkipIntro] = useState(false);
   const [introDone, setIntroDone] = useState(false);
+  const [film, setFilm] = useState(null);
+  const [client, setClient] = useState("on web");
+
+  useEffect(() => {
+    const detected = detectClient(navigator.userAgent, navigator.maxTouchPoints);
+    if (detected) setClient(detected);
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/letterboxd")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setFilm)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!introDone || !links) return;
@@ -403,6 +495,10 @@ export default function App({ links, bio }) {
         e.preventDefault();
         setSelected((s) => (s - 1 + links.length) % links.length);
       } else if (e.key === "Enter") {
+        // Other focused links (film title, footer) open themselves. Directory
+        // rows don't: j/k can move the selection away from the focused row.
+        const link = e.target.closest?.("a");
+        if (link && !link.hasAttribute("data-directory-link")) return;
         e.preventDefault();
         window.open(links[selected].href, "_blank", "noopener");
       }
@@ -413,7 +509,7 @@ export default function App({ links, bio }) {
 
   const scenes = [
     { kind: "type", text: "neofetch", speed: 28, after: 80 },
-    { kind: "output", node: <NeofetchOutput bio={bio} />, after: 280 },
+    { kind: "output", node: <NeofetchOutput bio={bio} film={film} />, after: 280 },
     { kind: "type", text: "ls links/", speed: 26, after: 60 },
     {
       kind: "output",
@@ -443,9 +539,16 @@ export default function App({ links, bio }) {
       }}
     >
       <WindowChrome title={`${PROFILE.user}@${PROFILE.host} - zsh`}>
-        <div style={{ opacity: 0.5, fontSize: 11, marginBottom: 10 }}>
-          Last login: just now on web · type{" "}
-          <span style={{ color: "var(--accent)" }}>help</span> for hints
+        <div
+          className="last-login"
+          style={{ color: fade(50), fontSize: 11, marginBottom: 10 }}
+        >
+          <span>Last login: just now {client}</span>
+          <span className="last-login-sep"> · </span>
+          <span>
+            type <span style={{ color: fade(50, "var(--accent)") }}>help</span>{" "}
+            for hints
+          </span>
         </div>
 
         <Stage
@@ -457,7 +560,7 @@ export default function App({ links, bio }) {
         {introDone && (
           <div style={{ padding: "4px 0" }}>
             <Prompt>
-              <span style={{ opacity: 0.7 }}>open </span>
+              <span style={{ color: fade(70) }}>open </span>
               <span style={{ color: "var(--accent)" }}>
                 {links ? links[selected]?.label : "…"}
               </span>
@@ -478,7 +581,7 @@ export default function App({ links, bio }) {
             gap: 8,
           }}
         >
-          <span style={{ opacity: 0.55 }}>↑↓ select · ⏎ open</span>
+          <span style={{ color: fade(55) }}>↑↓ select · ⏎ open</span>
           <span>
             <a
               href="https://github.com/kubisgg/dotlinks"
@@ -488,7 +591,7 @@ export default function App({ links, bio }) {
             >
               <span style={{ verticalAlign: "-0.08em" }}>&copy;</span> kubis
             </a>
-            <span style={{ opacity: 0.55 }}>{" · v1.0.0"}</span>
+            <span style={{ color: fade(55) }}>{" · v1.0.0"}</span>
           </span>
         </div>
       </WindowChrome>
