@@ -14,12 +14,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        node: [22]
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
@@ -31,11 +26,31 @@ jobs:
       - name: Install node
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version-file: package.json
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unused code
+        run: pnpm knip
+
+      - name: Test
+        run: pnpm test
+
       - name: Build
         run: pnpm run build
+
+      - name: Check that /api/letterboxd is a function
+        run: |
+          node -e '
+            const { routes } = require("./.vercel/output/config.json");
+            const route = routes.find((r) => r.src === "^/api/letterboxd/?$");
+            if (route?.dest !== "_render") {
+              console.error("/api/letterboxd is not served by a function; it would be frozen at build time.");
+              process.exit(1);
+            }
+          '
