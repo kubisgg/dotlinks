@@ -286,7 +286,7 @@ function FilmValue({ film }) {
         href={film.url}
         target="_blank"
         rel="noopener"
-        className="film-link"
+        className="inline-link"
       >
         {film.title}
         {film.year && (
@@ -587,7 +587,7 @@ export default function App({ links, bio }) {
               href="https://github.com/kubisgg/dotlinks"
               target="_blank"
               rel="noopener"
-              style={{ color: "var(--text)", textDecoration: "none" }}
+              className="inline-link"
             >
               <span style={{ verticalAlign: "-0.08em" }}>&copy;</span> kubis
             </a>

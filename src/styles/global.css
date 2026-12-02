@@ -42,7 +42,7 @@ a:focus-visible {
   outline: none;
 }
 
-.film-link {
+.inline-link {
   color: inherit;
   text-decoration: none;
   padding: 0 2px;
@@ -52,8 +52,8 @@ a:focus-visible {
   -webkit-box-decoration-break: clone;
   transition: background 80ms, color 80ms;
 }
-.film-link:hover,
-.film-link:focus-visible {
+.inline-link:hover,
+.inline-link:focus-visible {
   color: var(--accent);
   background: color-mix(in oklab, var(--accent) 18%, transparent);
 }
