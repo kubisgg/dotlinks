@@ -1,5 +1,6 @@
 ---
 import Shell, { PROFILE } from '../components/Shell.jsx';
+import { buildDescription } from '../lib/meta.js';
 import '../styles/global.css';
 
 let links = null;
@@ -29,11 +30,7 @@ if (BIO_URL) {
 }
 
 const title = `${PROFILE.user}@${PROFILE.host}`;
-const bioSentence = !bio ? PROFILE.bio : /[.!?…]$/.test(bio) ? bio : `${bio}.`;
-const linkLabels = Array.isArray(links) && links.map((l) => l.label).join(', ');
-const description = linkLabels
-  ? `${bioSentence} ${linkLabels} in one terminal.`
-  : bioSentence;
+const description = buildDescription(bio, links, PROFILE.bio);
 const ogImage = new URL('/og.png', Astro.site);
 ---
 
