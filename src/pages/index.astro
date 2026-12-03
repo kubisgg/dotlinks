@@ -29,8 +29,8 @@ if (BIO_URL) {
 }
 
 const title = `${PROFILE.user}@${PROFILE.host}`;
-const bioSentence = !bio ? PROFILE.bio : /[.!?]$/.test(bio) ? bio : `${bio}.`;
-const linkLabels = links?.map((l) => l.label).join(', ');
+const bioSentence = !bio ? PROFILE.bio : /[.!?…]$/.test(bio) ? bio : `${bio}.`;
+const linkLabels = Array.isArray(links) && links.map((l) => l.label).join(', ');
 const description = linkLabels
   ? `${bioSentence} ${linkLabels} in one terminal.`
   : bioSentence;
