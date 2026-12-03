@@ -1,19 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { SiGithub, SiDiscord, SiLetterboxd } from "react-icons/si";
-import { MdEmail, MdFavorite, MdRefresh, MdStar } from "react-icons/md";
+import { MdFavorite, MdRefresh, MdStar } from "react-icons/md";
 import { detectClient } from "../lib/client.js";
 import { starParts, timeAgo } from "../lib/film.js";
-
-// https://react-icons.github.io/react-icons
-const ICONS = {
-  github: SiGithub,
-  letterboxd: SiLetterboxd,
-  discord: SiDiscord,
-
-  email: MdEmail,
-};
-
-const getIcon = (id) => ICONS[id] ?? null;
 
 // Dimming with opacity also fades the ::selection highlight, so dimmed text
 // gets a pre-mixed color instead.
@@ -139,7 +127,6 @@ function PaletteRow() {
 }
 
 function LinkRow({ link, selected, onSelect, onOpen, index }) {
-  const Icon = getIcon(link.id);
   return (
     <a
       href={link.href}
@@ -178,7 +165,16 @@ function LinkRow({ link, selected, onSelect, onOpen, index }) {
             justifyContent: "center",
           }}
         >
-          {selected ? "▶" : Icon ? <Icon size={11} /> : "·"}
+          {selected ? (
+            "▶"
+          ) : link.iconSvg ? (
+            <span
+              style={{ display: "inline-flex", fontSize: 13 }}
+              dangerouslySetInnerHTML={{ __html: link.iconSvg }}
+            />
+          ) : (
+            "·"
+          )}
         </span>
         <span>{link.label}</span>
       </span>
