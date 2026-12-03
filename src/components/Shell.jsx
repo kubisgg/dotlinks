@@ -20,7 +20,7 @@ const getIcon = (id) => ICONS[id] ?? null;
 const fade = (pct, base = "var(--text)") =>
   `color-mix(in oklab, ${base} ${pct}%, var(--bg-window))`;
 
-const PROFILE = {
+export const PROFILE = {
   user: "kubis",
   host: "web",
   bio: "[ bio missing ]",
