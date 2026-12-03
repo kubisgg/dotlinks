@@ -59,7 +59,7 @@ function useTypewriter(text, speed = 28, start = true) {
 const Prompt = ({ children, dim }) => (
   <span style={{ opacity: dim ? 0.7 : 1 }}>
     <span style={{ color: "var(--accent)" }}>➜</span>{" "}
-    <span style={{ color: "var(--text-dim)", fontWeight: 600 }}>~/kubis</span>{" "}
+    <span style={{ color: "var(--text-dim)", fontWeight: 600 }}>~/{PROFILE.user}</span>{" "}
     {children}
   </span>
 );
@@ -589,7 +589,7 @@ export default function App({ links, bio }) {
               rel="noopener"
               className="inline-link"
             >
-              <span style={{ verticalAlign: "-0.08em" }}>&copy;</span> kubis
+              <span style={{ verticalAlign: "-0.08em" }}>&copy;</span> {PROFILE.user}
             </a>
             <span style={{ color: fade(55) }}>{" · v1.0.0"}</span>
           </span>
