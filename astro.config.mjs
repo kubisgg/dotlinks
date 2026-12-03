@@ -4,6 +4,7 @@ import vercel from '@astrojs/vercel';
 
 export default defineConfig({
   integrations: [react()],
+  site: 'https://kubisgg.dev',
   output: 'static',
   adapter: vercel(),
 });

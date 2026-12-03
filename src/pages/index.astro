@@ -1,5 +1,6 @@
 ---
-import Shell from '../components/Shell.jsx';
+import Shell, { PROFILE } from '../components/Shell.jsx';
+import { buildDescription } from '../lib/meta.js';
 import '../styles/global.css';
 
 let links = null;
@@ -27,14 +28,31 @@ if (BIO_URL) {
     console.error('[shell] Failed to fetch bio:', e instanceof Error ? e.message : e);
   }
 }
+
+const title = `${PROFILE.user}@${PROFILE.host}`;
+const description = buildDescription(bio, links, PROFILE.bio);
+const ogImage = new URL('/og.png', Astro.site);
 ---
 
 <!doctype html>
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>kubis@web</title>
+    <title>{title}</title>
+    <link rel="canonical" href={Astro.site} />
+    <meta name="theme-color" content="#0d0d10" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.site} />
+    <meta property="og:site_name" content={title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${title} terminal with the red ASCII K logo`} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
