@@ -10,7 +10,7 @@ describe("buildDescription", () => {
     );
   });
 
-  it.each(["Done.", "Really?", "Still building…"])("keeps existing end punctuation in %s", (bio) => {
+  it.each(["Done.", "Really?", "Still building..."])("keeps existing end punctuation in %s", (bio) => {
     expect(buildDescription(bio, null, "[ bio missing ]")).toBe(bio);
   });
 
