@@ -64,12 +64,12 @@ pnpm build
 
 ```json
 [
-  { "id": "github", "label": "github", "handle": "user",           "href": "https://github.com/user" },
-  { "id": "email",  "label": "email",  "handle": "hi@example.com", "href": "mailto:hi@example.com" }
+  { "id": "github", "label": "github", "handle": "user",           "href": "https://github.com/user",       "icon": "SiGithub" },
+  { "id": "email",  "label": "email",  "handle": "hi@example.com", "href": "mailto:hi@example.com",         "icon": "MdEmail" }
 ]
 ```
 
-`id` controls which icon is shown next to the link.
+`id` must be unique. `icon` is a [react-icons](https://react-icons.github.io/react-icons) component name, rendered at build time. `Fa`, `Hi` and `Io` names resolve to `fa6`, `hi2` and `io5`, so the older `fa`, `hi` and `io` packs are not supported. Links with a missing or unknown `icon` get `·` and a warning in the build log.
 
 **`BIO_URL`** - plain text file
 

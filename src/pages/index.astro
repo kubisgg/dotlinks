@@ -1,6 +1,7 @@
 ---
 import Shell, { PROFILE } from '../components/Shell.jsx';
 import { buildDescription } from '../lib/meta.js';
+import { linkIconSvg } from '../lib/icons.js';
 import '../styles/global.css';
 
 let links = null;
@@ -27,6 +28,12 @@ if (BIO_URL) {
   } catch (e) {
     console.error('[shell] Failed to fetch bio:', e instanceof Error ? e.message : e);
   }
+}
+
+if (Array.isArray(links)) {
+  links = await Promise.all(
+    links.map(async (link) => ({ ...link, iconSvg: await linkIconSvg(link) })),
+  );
 }
 
 const title = `${PROFILE.user}@${PROFILE.host}`;
