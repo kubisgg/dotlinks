@@ -4,10 +4,7 @@ const PORT = 4329;
 
 export default defineConfig({
   testDir: "e2e",
-  // Every test is timing-based, so parallel workers on a small CI runner would
-  // only add noise.
   workers: 1,
-  retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: `http://localhost:${PORT}`,

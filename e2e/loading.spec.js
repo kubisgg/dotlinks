@@ -47,69 +47,91 @@ const recorded = (page) =>
     texts: [...window.recorded.texts],
   }));
 
-// Opens the page with /api/letterboxd on hold until the test calls release().
-// While the film is held, neofetch can't print, so a recorder installed after
-// load still sees its first render.
-async function openWithFilmHeld(page) {
+// Opens the page with the browser clock paused and /api/letterboxd on hold,
+// so each test decides whether the film arrives before or after the 1.5 s
+// deadline, regardless of how fast the runner is. Resolves once the shell has
+// hydrated (the client detection effect has filled in "Last login").
+async function openPaused(page) {
   let release;
   const released = new Promise((resolve) => (release = resolve));
   await page.route("**/api/letterboxd", async (route) => {
     await released;
     await route.fulfill({ json: FILM });
   });
+  const start = new Date("2026-12-04T12:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
   await page.goto("/");
   await page.evaluate(recordNeofetch);
-  return release;
+  await expect(page.locator(".last-login")).toContainText("from ");
+  return async () => {
+    release();
+    await page.evaluate(() => window.filmRequest);
+  };
 }
 
-// The intro types "neofetch" right after hydration, then waits for the film.
-const typedNeofetch = (page) =>
-  expect(page.locator("body")).toContainText("~/kubis neofetch");
+// React renders on a real task between timer callbacks, and each step of the
+// intro starts its next timer from an effect, so time has to move in small
+// steps for those effects to run.
+async function advance(page, ms) {
+  for (let t = 0; t < ms; t += 20) await page.clock.runFor(20);
+}
+
+test("requests the film before the shell hydrates", async ({ page }) => {
+  let hydrate;
+  const hydrated = new Promise((resolve) => (hydrate = resolve));
+  await page.route("**/src/components/Shell.jsx*", async (route) => {
+    await hydrated;
+    await route.continue();
+  });
+  await page.route("**/api/letterboxd", (route) => route.fulfill({ json: FILM }));
+  const filmRequested = page.waitForRequest("**/api/letterboxd", { timeout: 5000 });
+  await page.goto("/", { waitUntil: "commit" });
+  await filmRequested;
+  hydrate();
+});
 
 test("shows a film that arrives in time together with the neofetch output", async ({ page }) => {
-  const release = await openWithFilmHeld(page);
-  await typedNeofetch(page);
-  await page.waitForTimeout(300);
-  await expect(page.locator(".neofetch")).toHaveCount(0);
+  const deliverFilm = await openPaused(page);
+  await deliverFilm();
+  await advance(page, 1000);
 
-  release();
   await expect(page.getByText("Last seen")).toBeVisible();
-  await page.waitForTimeout(1000);
-
   const { heights, texts } = await recorded(page);
   expect(heights).toHaveLength(1);
   expect(texts.every((t) => t.includes("Interstellar"))).toBe(true);
 });
 
-test("drops a film that misses the deadline instead of inserting it later", async ({ page }) => {
-  const release = await openWithFilmHeld(page);
-  await expect(page.locator(".neofetch")).toBeVisible({ timeout: 5000 });
+test("prints neofetch without a film that misses the deadline", async ({ page }) => {
+  const deliverFilm = await openPaused(page);
+  await advance(page, 2000);
+  await expect(page.locator(".neofetch")).toBeVisible();
 
-  release();
-  await page.waitForTimeout(1500);
+  await deliverFilm();
+  await advance(page, 2000);
 
   await expect(page.getByText("Last seen")).toHaveCount(0);
   expect((await recorded(page)).heights).toHaveLength(1);
 });
 
 test("drops a film that arrives after the intro was skipped", async ({ page }) => {
-  const release = await openWithFilmHeld(page);
-  await typedNeofetch(page);
+  const deliverFilm = await openPaused(page);
   await page.locator(".last-login").click();
+  // The clock hasn't moved, so only the skip can have finished the intro.
   await expect(page.getByText("ls links/")).toBeVisible();
 
-  release();
-  await page.waitForTimeout(1500);
+  await deliverFilm();
+  await advance(page, 2000);
 
   await expect(page.getByText("Last seen")).toHaveCount(0);
   expect((await recorded(page)).heights).toHaveLength(1);
 });
 
 test("renders uptime as a number from the first frame", async ({ page }) => {
-  const release = await openWithFilmHeld(page);
-  release();
+  const deliverFilm = await openPaused(page);
+  await deliverFilm();
+  await advance(page, 1000);
   await expect(page.locator(".neofetch")).toBeVisible();
-  await page.waitForTimeout(500);
 
   const { texts } = await recorded(page);
   expect(texts.length).toBeGreaterThan(0);
@@ -117,14 +139,27 @@ test("renders uptime as a number from the first frame", async ({ page }) => {
 });
 
 test("loads JetBrains Mono from the site instead of Google Fonts", async ({ page }) => {
-  const external = [];
-  page.on("request", (r) => {
-    if (!r.url().startsWith(new URL(page.url() || "http://localhost").origin)) external.push(r.url());
+  const fonts = [];
+  const google = [];
+  page.on("requestfinished", async (r) => {
+    if (/google|gstatic/.test(r.url())) google.push(r.url());
+    const { pathname } = new URL(r.url());
+    if (pathname.startsWith("/fonts/")) fonts.push([pathname, (await r.response())?.status()]);
   });
   await page.route("**/api/letterboxd", (route) => route.fulfill({ json: FILM }));
   await page.goto("/");
   await expect(page.locator(".neofetch")).toBeVisible();
 
-  expect(external.filter((u) => /google|gstatic/.test(u))).toEqual([]);
-  expect(await page.evaluate(() => document.fonts.check('13.5px "JetBrains Mono"', "a█"))).toBe(true);
+  expect(google).toEqual([]);
+  expect(fonts).toEqual(
+    expect.arrayContaining([
+      ["/fonts/jetbrains-mono-latin.woff2", expect.any(Number)],
+      ["/fonts/jetbrains-mono-symbols.woff2", expect.any(Number)],
+    ]),
+  );
+  expect(fonts.every(([, status]) => status < 400)).toBe(true);
+  const loaded = await page.evaluate(
+    () => [...document.fonts].filter((f) => f.family.includes("JetBrains Mono") && f.status === "loaded").length,
+  );
+  expect(loaded).toBeGreaterThanOrEqual(2);
 });
