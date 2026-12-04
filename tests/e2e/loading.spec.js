@@ -1,15 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { FILM } from "../fixtures/film.js";
 
-const FILM = {
-  title: "Interstellar",
-  year: "2014",
-  rating: 4.5,
-  liked: true,
-  rewatch: false,
-  watched: "2026-10-25",
-  logged: "Mon, 26 Oct 2026 13:00:30 +1300",
-  url: "https://letterboxd.com/user/film/interstellar/",
-};
 
 // Records every DOM change and resize of the neofetch output from the moment
 // it mounts, so a state that only lasts one frame (a late row, a placeholder
@@ -48,15 +39,15 @@ const recorded = (page) =>
   }));
 
 // Opens the page with the browser clock paused and /api/letterboxd on hold,
-// so each test decides whether the film arrives before or after the 1.5 s
+// so each test decides whether the response arrives before or after the 1.5 s
 // deadline, regardless of how fast the runner is. Resolves once the shell has
 // hydrated (the client detection effect has filled in "Last login").
-async function openPaused(page) {
+async function openPaused(page, respond = (route) => route.fulfill({ json: FILM })) {
   let release;
   const released = new Promise((resolve) => (release = resolve));
   await page.route("**/api/letterboxd", async (route) => {
     await released;
-    await route.fulfill({ json: FILM });
+    await respond(route);
   });
   const start = new Date("2026-12-04T12:00:00Z");
   await page.clock.install({ time: start });
@@ -125,6 +116,22 @@ test("prints neofetch without a film that misses the deadline", async ({ page })
   await expect(page.getByText("Last seen")).toHaveCount(0);
   expect((await recorded(page)).heights).toHaveLength(1);
 });
+
+for (const [name, respond] of [
+  // A usable body, so the test fails if the client ignores the status.
+  ["an error response", (route) => route.fulfill({ status: 502, json: FILM })],
+  ["a failed request", (route) => route.abort()],
+]) {
+  test(`prints neofetch without waiting for the deadline after ${name}`, async ({ page }) => {
+    const deliverFilm = await openPaused(page, respond);
+    await deliverFilm();
+    // Well before the 1.5 s deadline.
+    await advance(page, 800);
+
+    await expect(page.locator(".neofetch")).toBeVisible();
+    await expect(page.getByText("Last seen")).toHaveCount(0);
+  });
+}
 
 test("renders uptime as a number from the first frame", async ({ page }) => {
   const deliverFilm = await openPaused(page);

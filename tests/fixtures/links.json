@@ -1,0 +1,5 @@
+[
+  { "id": "github", "label": "github", "handle": "example", "href": "https://example.com/github", "icon": "SiGithub" },
+  { "id": "email", "label": "email", "handle": "hi@example.com", "href": "https://example.com/email", "icon": "MdEmail" },
+  { "id": "blog", "label": "blog", "handle": "example.com", "href": "https://example.com/blog", "icon": "MdNope" }
+]
