@@ -24,7 +24,13 @@ describe("timeAgo", () => {
 
   it("shows hours for a film watched today and logged recently", () => {
     expect(timeAgo("2026-12-02", hoursBefore(3))).toBe("3h ago");
-    expect(timeAgo("2026-12-02", hoursBefore(0.2))).toBe("1h ago");
+    expect(timeAgo("2026-12-02", hoursBefore(1))).toBe("1h ago");
+  });
+
+  it("shows minutes within the first hour, at least 1m", () => {
+    expect(timeAgo("2026-12-02", hoursBefore(0.2))).toBe("12m ago");
+    expect(timeAgo("2026-12-02", hoursBefore(59 / 60))).toBe("59m ago");
+    expect(timeAgo("2026-12-02", hoursBefore(10 / 3600))).toBe("1m ago");
   });
 
   it("shows days by calendar date, not 24h periods", () => {
@@ -33,8 +39,8 @@ describe("timeAgo", () => {
   });
 
   it("never goes negative when the visitor's clock or time zone is behind", () => {
-    expect(timeAgo("2026-12-02", hoursBefore(-2))).toBe("1h ago");
-    expect(timeAgo("2026-12-03", hoursBefore(-30))).toBe("1h ago");
+    expect(timeAgo("2026-12-02", hoursBefore(-2))).toBe("1m ago");
+    expect(timeAgo("2026-12-03", hoursBefore(-30))).toBe("1m ago");
   });
 
   it("shows months for an old film even if it was logged just now", () => {
