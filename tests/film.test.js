@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { starParts, timeAgo } from "../src/lib/film.js";
+import { filmWithin, starParts, timeAgo } from "../src/lib/film.js";
 
 describe("starParts", () => {
   it.each([
@@ -54,5 +54,39 @@ describe("timeAgo", () => {
     ["2025-06-01", "1y ago"],
   ])("formats %s as %s", (watched, expected) => {
     expect(timeAgo(watched, hoursBefore(24 * 400))).toBe(expected);
+  });
+});
+
+describe("filmWithin", () => {
+  const film = { title: "Interstellar" };
+  const after = (ms, value) =>
+    new Promise((resolve) => setTimeout(resolve, ms, value));
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("returns a film that arrives before the deadline", async () => {
+    const result = filmWithin(after(1499, film), 1500);
+    await vi.advanceTimersByTimeAsync(1499);
+    await expect(result).resolves.toBe(film);
+  });
+
+  it("gives up at the deadline without waiting for a slow film", async () => {
+    let value = "pending";
+    filmWithin(after(5000, film), 1500).then((v) => (value = v));
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(value).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(value).toBeNull();
+  });
+
+  it.each([
+    ["no request", () => undefined],
+    ["a failed request", () => Promise.reject(new Error("offline"))],
+  ])("returns null right away for %s", async (_, request) => {
+    let value = "pending";
+    filmWithin(request(), 1500).then((v) => (value = v));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(value).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { MdFavorite, MdRefresh, MdStar } from "react-icons/md";
 import { detectClient } from "../lib/client.js";
-import { starParts, timeAgo } from "../lib/film.js";
+import { filmWithin, starParts, timeAgo } from "../lib/film.js";
 import { uptimeDays } from "../lib/uptime.js";
 
 // Dimming with opacity also fades the ::selection highlight, so dimmed text
@@ -186,27 +186,21 @@ function LinkRow({ link, selected, onSelect, onOpen, index }) {
   );
 }
 
-function Stage({ scenes, onDone, skip }) {
+function Stage({ scenes, onDone }) {
   const [step, setStep] = useState(0);
-  const [done, setDone] = useState(false);
+  const done = step >= scenes.length;
 
   const currentScene = scenes[step];
   const isType = currentScene && currentScene.kind === "type";
   const [typed, typedDone] = useTypewriter(
-    isType && !skip ? currentScene.text : "",
+    isType ? currentScene.text : "",
     currentScene && currentScene.speed ? currentScene.speed : 24,
-    isType && !skip,
+    isType,
   );
 
   useEffect(() => {
     if (!currentScene) return;
-    if (skip) {
-      setStep(scenes.length);
-      setDone(true);
-      onDone && onDone();
-      return;
-    }
-    if (currentScene.kind === "type" && typedDone) {
+    if (currentScene.kind === "type" && typedDone && currentScene.ready !== false) {
       const id = setTimeout(
         () => setStep((s) => s + 1),
         currentScene.after || 120,
@@ -220,14 +214,11 @@ function Stage({ scenes, onDone, skip }) {
       );
       return () => clearTimeout(id);
     }
-  }, [step, typedDone, skip]);
+  }, [step, typedDone, currentScene?.ready]);
 
   useEffect(() => {
-    if (step >= scenes.length && !done) {
-      setDone(true);
-      onDone && onDone();
-    }
-  }, [step]);
+    if (done) onDone();
+  }, [done, onDone]);
 
   return (
     <div>
@@ -236,8 +227,8 @@ function Stage({ scenes, onDone, skip }) {
           {sc.kind === "type" ? <PromptLine text={sc.text} /> : sc.node}
         </div>
       ))}
-      {currentScene && currentScene.kind === "type" && !done && (
-        <PromptLine text={skip ? currentScene.text : typed} cursor />
+      {isType && (
+        <PromptLine text={typed} cursor />
       )}
     </div>
   );
@@ -328,9 +319,9 @@ function FilmValue({ film }) {
 }
 
 function NeofetchOutput({ bio, film }) {
-  // The page is prerendered at build time, so the count has to come from the visitor's clock.
-  const [days, setDays] = useState(null);
-  useEffect(() => setDays(uptimeDays()), []);
+  // Mounts only on the client after the typing animation, so this reads the
+  // visitor's clock and never runs at build time.
+  const days = uptimeDays();
   return (
     <div className="neofetch">
       <AsciiPortrait />
@@ -360,7 +351,7 @@ function NeofetchOutput({ bio, film }) {
           }}
         >
           <InfoRow k="OS" v="kubisOS · rolling" />
-          <InfoRow k="Uptime" v={`${days ?? "∞"} days`} />
+          <InfoRow k="Uptime" v={`${days} days`} />
           <InfoRow k="Shell" v="kbsh v1.0.0" />
           <InfoRow k="Bio" v={bio ?? PROFILE.bio} />
           {film && <InfoRow k="Last seen" v={<FilmValue film={film} />} />}
@@ -466,23 +457,31 @@ function WindowChrome({ children, title }) {
   );
 }
 
+const FILM_WAIT_MS = 1500;
+
 export default function App({ links, bio }) {
   const [selected, setSelected] = useState(0);
-  const [skipIntro, setSkipIntro] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [film, setFilm] = useState(null);
+  const [filmSettled, setFilmSettled] = useState(false);
   const [client, setClient] = useState("on web");
+  const finishIntro = useCallback(() => setIntroDone(true), []);
 
   useEffect(() => {
     const detected = detectClient(navigator.userAgent, navigator.maxTouchPoints);
     if (detected) setClient(detected);
   }, []);
 
+  // neofetch holds its output until the film arrives, like a command still
+  // running. A film that misses the deadline is dropped so it can't push the
+  // page down; the request still warms the CDN cache for the next visit.
+  // index.astro starts the request before hydration and leaves it out when
+  // Letterboxd isn't configured.
   useEffect(() => {
-    fetch("/api/letterboxd")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setFilm)
-      .catch(() => {});
+    filmWithin(window.filmRequest, FILM_WAIT_MS).then((value) => {
+      if (value) setFilm(value);
+      setFilmSettled(true);
+    });
   }, []);
 
   useEffect(() => {
@@ -508,7 +507,7 @@ export default function App({ links, bio }) {
   }, [introDone, selected, links]);
 
   const scenes = [
-    { kind: "type", text: "neofetch", speed: 28, after: 80 },
+    { kind: "type", text: "neofetch", speed: 28, after: 80, ready: filmSettled },
     { kind: "output", node: <NeofetchOutput bio={bio} film={film} />, after: 280 },
     { kind: "type", text: "ls links/", speed: 26, after: 60 },
     {
@@ -526,9 +525,6 @@ export default function App({ links, bio }) {
 
   return (
     <div
-      onClick={() => {
-        if (!introDone) setSkipIntro(true);
-      }}
       style={{
         minHeight: "100dvh",
         width: "100%",
@@ -551,11 +547,7 @@ export default function App({ links, bio }) {
           </span>
         </div>
 
-        <Stage
-          scenes={scenes}
-          skip={skipIntro}
-          onDone={() => setIntroDone(true)}
-        />
+        <Stage scenes={scenes} onDone={finishIntro} />
 
         {introDone && (
           <div style={{ padding: "4px 0" }}>
