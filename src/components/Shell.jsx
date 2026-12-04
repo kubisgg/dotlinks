@@ -198,23 +198,22 @@ function Stage({ scenes, onDone }) {
     isType,
   );
 
+  // scenes is rebuilt on every render, so the effect depends on the scene's
+  // values; depending on the object would restart the timer on each render.
+  const kind = currentScene?.kind;
+  const after = currentScene?.after;
+  const ready = currentScene?.ready;
+
   useEffect(() => {
-    if (!currentScene) return;
-    if (currentScene.kind === "type" && typedDone && currentScene.ready !== false) {
-      const id = setTimeout(
-        () => setStep((s) => s + 1),
-        currentScene.after || 120,
-      );
+    if (kind === "type" && typedDone && ready !== false) {
+      const id = setTimeout(() => setStep((s) => s + 1), after || 120);
       return () => clearTimeout(id);
     }
-    if (currentScene.kind === "output") {
-      const id = setTimeout(
-        () => setStep((s) => s + 1),
-        currentScene.after || 220,
-      );
+    if (kind === "output") {
+      const id = setTimeout(() => setStep((s) => s + 1), after || 220);
       return () => clearTimeout(id);
     }
-  }, [step, typedDone, currentScene?.ready]);
+  }, [step, typedDone, kind, after, ready]);
 
   useEffect(() => {
     if (done) onDone();
