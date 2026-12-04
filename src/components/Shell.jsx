@@ -328,9 +328,9 @@ function FilmValue({ film }) {
 }
 
 function NeofetchOutput({ bio, film }) {
-  // The page is prerendered at build time, so the count has to come from the visitor's clock.
-  const [days, setDays] = useState(null);
-  useEffect(() => setDays(uptimeDays()), []);
+  // Mounts only on the client after the typing animation, so this reads the
+  // visitor's clock and never runs at build time.
+  const days = uptimeDays();
   return (
     <div className="neofetch">
       <AsciiPortrait />
@@ -360,7 +360,7 @@ function NeofetchOutput({ bio, film }) {
           }}
         >
           <InfoRow k="OS" v="kubisOS · rolling" />
-          <InfoRow k="Uptime" v={`${days ?? "∞"} days`} />
+          <InfoRow k="Uptime" v={`${days} days`} />
           <InfoRow k="Shell" v="kbsh v1.0.0" />
           <InfoRow k="Bio" v={bio ?? PROFILE.bio} />
           {film && <InfoRow k="Last seen" v={<FilmValue film={film} />} />}
@@ -484,7 +484,13 @@ export default function App({ links, bio }) {
   // neofetch holds its output until the film arrives, like a command still
   // running. A film that misses the deadline is dropped so it can't push the
   // page down; the request still warms the CDN cache for the next visit.
+  // index.astro starts the request before hydration and skips it when
+  // Letterboxd isn't configured.
   useEffect(() => {
+    if (!window.filmRequest) {
+      setFilmSettled(true);
+      return;
+    }
     let settled = false;
     const settle = (value) => {
       if (settled) return;
@@ -493,9 +499,7 @@ export default function App({ links, bio }) {
       setFilmSettled(true);
     };
     const timer = setTimeout(settle, FILM_WAIT_MS);
-    fetch("/api/letterboxd")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(settle, () => settle());
+    window.filmRequest.then(settle);
     return () => clearTimeout(timer);
   }, []);
 

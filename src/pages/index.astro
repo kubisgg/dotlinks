@@ -9,6 +9,9 @@ let bio = null;
 
 const LINKS_URL = import.meta.env.LINKS_URL;
 const BIO_URL = import.meta.env.BIO_URL;
+// The film request starts in <head>, before hydration. A preload link would do
+// the same, but Safari doesn't reuse it for fetch().
+const LETTERBOXD_USER = import.meta.env.LETTERBOXD_USER;
 
 if (LINKS_URL) {
   try {
@@ -60,7 +63,13 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={`${title} terminal with the red ASCII K logo`} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" href="/api/letterboxd" as="fetch" crossorigin />
+    {LETTERBOXD_USER && (
+      <script is:inline>
+        window.filmRequest = fetch("/api/letterboxd")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+      </script>
+    )}
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
