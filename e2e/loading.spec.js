@@ -80,19 +80,30 @@ async function advance(page, ms) {
 test("requests the film before the shell hydrates", async ({ page }) => {
   let hydrate;
   const hydrated = new Promise((resolve) => (hydrate = resolve));
+  let shellHeld;
+  const shellRequested = new Promise((resolve) => (shellHeld = resolve));
   await page.route("**/src/components/Shell.jsx*", async (route) => {
+    shellHeld();
     await hydrated;
     await route.continue();
   });
   await page.route("**/api/letterboxd", (route) => route.fulfill({ json: FILM }));
   const filmRequested = page.waitForRequest("**/api/letterboxd", { timeout: 5000 });
   await page.goto("/", { waitUntil: "commit" });
+  // Without this, a renamed module would slip past the route and the film
+  // could be requested after hydration without failing the test.
+  await shellRequested;
   await filmRequested;
   hydrate();
 });
 
 test("shows a film that arrives in time together with the neofetch output", async ({ page }) => {
   const deliverFilm = await openPaused(page);
+  // Typing "neofetch" takes about 300 ms; the deadline is at 1.5 s.
+  await advance(page, 600);
+  await expect(page.locator("body")).toContainText("~/kubis neofetch");
+  await expect(page.locator(".neofetch")).toHaveCount(0);
+
   await deliverFilm();
   await advance(page, 1000);
 
@@ -141,8 +152,10 @@ test("renders uptime as a number from the first frame", async ({ page }) => {
 test("loads JetBrains Mono from the site instead of Google Fonts", async ({ page }) => {
   const fonts = [];
   const google = [];
-  page.on("requestfinished", async (r) => {
+  page.on("request", (r) => {
     if (/google|gstatic/.test(r.url())) google.push(r.url());
+  });
+  page.on("requestfinished", async (r) => {
     const { pathname } = new URL(r.url());
     if (pathname.startsWith("/fonts/")) fonts.push([pathname, (await r.response())?.status()]);
   });
