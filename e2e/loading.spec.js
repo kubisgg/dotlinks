@@ -105,7 +105,8 @@ test("shows a film that arrives in time together with the neofetch output", asyn
   await expect(page.locator(".neofetch")).toHaveCount(0);
 
   await deliverFilm();
-  await advance(page, 1000);
+  // 1.3 s in total, so the film must show up without waiting for the deadline.
+  await advance(page, 700);
 
   await expect(page.getByText("Last seen")).toBeVisible();
   const { heights, texts } = await recorded(page);
