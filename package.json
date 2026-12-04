@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "test": "vitest run",
+    "e2e": "playwright test",
     "lint": "eslint .",
     "knip": "knip"
   },
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",

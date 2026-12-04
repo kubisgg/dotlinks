@@ -71,10 +71,13 @@ describe("filmWithin", () => {
     await expect(result).resolves.toBe(film);
   });
 
-  it("drops a film that arrives after the deadline", async () => {
-    const result = filmWithin(after(1501, film), 1500);
-    await vi.advanceTimersByTimeAsync(1501);
-    await expect(result).resolves.toBeNull();
+  it("gives up at the deadline without waiting for a slow film", async () => {
+    let value = "pending";
+    filmWithin(after(5000, film), 1500).then((v) => (value = v));
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(value).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(value).toBeNull();
   });
 
   it.each([
