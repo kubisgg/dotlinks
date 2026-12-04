@@ -81,7 +81,7 @@ The page itself is static: Astro prerenders `index.html` at build time, so links
 
 Request flow:
 
-1. After the page loads, the shell calls `GET /api/letterboxd`.
+1. An inline script in `<head>` calls `GET /api/letterboxd` before the shell hydrates. Builds without `LETTERBOXD_USER` leave it out. The shell holds the `neofetch` output until the film arrives, for up to 1.5 s. A film that arrives later, or after the intro was skipped, isn't shown on that visit, so it can't push the page down.
 2. The function fetches `https://letterboxd.com/<LETTERBOXD_USER>/rss/` and returns the first entry that has a `letterboxd:filmTitle`. The feed is ordered by when entries were published, so this is the latest logged film, not necessarily the latest watch date. The feed also contains lists, which have no film title and are skipped.
 3. Vercel's CDN caches the response for 1 hour (`s-maxage=3600`). After that it serves the old response while it fetches a fresh one in the background (`stale-while-revalidate`). Cached requests don't run the function or hit Letterboxd.
 4. If the refresh fails, Vercel keeps serving the last good film for up to 7 days (`stale-if-error=604800`). Vercel doesn't cache error responses, so the old film stays in place until a refresh succeeds.

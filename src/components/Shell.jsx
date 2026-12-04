@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { MdFavorite, MdRefresh, MdStar } from "react-icons/md";
 import { detectClient } from "../lib/client.js";
-import { starParts, timeAgo } from "../lib/film.js";
+import { filmWithin, starParts, timeAgo } from "../lib/film.js";
 import { uptimeDays } from "../lib/uptime.js";
 
 // Dimming with opacity also fades the ::selection highlight, so dimmed text
@@ -474,6 +474,7 @@ export default function App({ links, bio }) {
   const [introDone, setIntroDone] = useState(false);
   const [film, setFilm] = useState(null);
   const [filmSettled, setFilmSettled] = useState(false);
+  const introSkipped = useRef(false);
   const [client, setClient] = useState("on web");
 
   useEffect(() => {
@@ -482,25 +483,15 @@ export default function App({ links, bio }) {
   }, []);
 
   // neofetch holds its output until the film arrives, like a command still
-  // running. A film that misses the deadline is dropped so it can't push the
-  // page down; the request still warms the CDN cache for the next visit.
-  // index.astro starts the request before hydration and skips it when
-  // Letterboxd isn't configured.
+  // running. A film that misses the deadline, or arrives after the intro was
+  // skipped, is dropped so it can't push the page down; the request still
+  // warms the CDN cache for the next visit. index.astro starts the request
+  // before hydration and leaves it out when Letterboxd isn't configured.
   useEffect(() => {
-    if (!window.filmRequest) {
+    filmWithin(window.filmRequest, FILM_WAIT_MS).then((value) => {
+      if (value && !introSkipped.current) setFilm(value);
       setFilmSettled(true);
-      return;
-    }
-    let settled = false;
-    const settle = (value) => {
-      if (settled) return;
-      settled = true;
-      if (value) setFilm(value);
-      setFilmSettled(true);
-    };
-    const timer = setTimeout(settle, FILM_WAIT_MS);
-    window.filmRequest.then(settle);
-    return () => clearTimeout(timer);
+    });
   }, []);
 
   useEffect(() => {
@@ -545,7 +536,9 @@ export default function App({ links, bio }) {
   return (
     <div
       onClick={() => {
-        if (!introDone) setSkipIntro(true);
+        if (introDone) return;
+        introSkipped.current = true;
+        setSkipIntro(true);
       }}
       style={{
         minHeight: "100dvh",

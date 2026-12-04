@@ -18,3 +18,16 @@ export function timeAgo(watched, logged) {
   if (days < 365) return `${Math.floor(days / 30)}mo ago`;
   return `${Math.floor(days / 365)}y ago`;
 }
+
+// Resolves to the film, or null when there is no request, it fails, or it
+// takes longer than ms.
+export function filmWithin(request, ms) {
+  if (!request) return Promise.resolve(null);
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(resolve, ms, null);
+  });
+  return Promise.race([request.catch(() => null), deadline]).finally(() =>
+    clearTimeout(timer),
+  );
+}
