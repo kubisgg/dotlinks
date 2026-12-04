@@ -38,7 +38,7 @@ jobs:
       - name: Unused code
         run: pnpm knip
 
-      - name: Test
+      - name: Unit tests
         run: pnpm test:unit
 
       - name: Install Playwright browsers

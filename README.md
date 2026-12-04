@@ -53,6 +53,7 @@ LETTERBOXD_USER=username
 ```bash
 pnpm dev      # localhost:4321
 pnpm test     # unit and browser tests (test:unit, test:e2e)
+              # browser tests need: pnpm exec playwright install --with-deps chromium webkit
 pnpm lint     # ESLint
 pnpm knip     # unused files, exports and dependencies
 pnpm build
