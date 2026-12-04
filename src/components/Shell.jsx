@@ -188,7 +188,7 @@ function LinkRow({ link, selected, onSelect, onOpen, index }) {
 
 function Stage({ scenes, onDone }) {
   const [step, setStep] = useState(0);
-  const [done, setDone] = useState(false);
+  const done = step >= scenes.length;
 
   const currentScene = scenes[step];
   const isType = currentScene && currentScene.kind === "type";
@@ -217,11 +217,8 @@ function Stage({ scenes, onDone }) {
   }, [step, typedDone, currentScene?.ready]);
 
   useEffect(() => {
-    if (step >= scenes.length && !done) {
-      setDone(true);
-      onDone && onDone();
-    }
-  }, [step]);
+    if (done) onDone();
+  }, [done, onDone]);
 
   return (
     <div>
@@ -230,7 +227,7 @@ function Stage({ scenes, onDone }) {
           {sc.kind === "type" ? <PromptLine text={sc.text} /> : sc.node}
         </div>
       ))}
-      {currentScene && currentScene.kind === "type" && !done && (
+      {isType && (
         <PromptLine text={typed} cursor />
       )}
     </div>
@@ -468,6 +465,7 @@ export default function App({ links, bio }) {
   const [film, setFilm] = useState(null);
   const [filmSettled, setFilmSettled] = useState(false);
   const [client, setClient] = useState("on web");
+  const finishIntro = useCallback(() => setIntroDone(true), []);
 
   useEffect(() => {
     const detected = detectClient(navigator.userAgent, navigator.maxTouchPoints);
@@ -549,7 +547,7 @@ export default function App({ links, bio }) {
           </span>
         </div>
 
-        <Stage scenes={scenes} onDone={() => setIntroDone(true)} />
+        <Stage scenes={scenes} onDone={finishIntro} />
 
         {introDone && (
           <div style={{ padding: "4px 0" }}>
