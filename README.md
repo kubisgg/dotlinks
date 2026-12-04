@@ -34,7 +34,8 @@
 - [React](https://react.dev) - interactive shell component
 - [@astrojs/vercel](https://docs.astro.build/en/guides/integrations-guide/vercel/) - serverless function for `/api/letterboxd`
 - [react-icons](https://react-icons.github.io/react-icons) - icons
-- [Vitest](https://vitest.dev) - tests
+- [Vitest](https://vitest.dev) - unit tests
+- [Playwright](https://playwright.dev) - browser tests in Chromium, WebKit and Firefox
 
 ## Setup
 
@@ -53,7 +54,7 @@ LETTERBOXD_USER=username
 ```bash
 pnpm dev      # localhost:4321
 pnpm test     # unit and browser tests (test:unit, test:e2e)
-              # browser tests need: pnpm exec playwright install --with-deps chromium webkit
+              # browser tests need: pnpm exec playwright install --with-deps chromium webkit firefox
 pnpm lint     # ESLint
 pnpm knip     # unused files, exports and dependencies
 pnpm build
