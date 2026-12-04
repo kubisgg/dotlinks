@@ -29,7 +29,7 @@ describe("timeAgo", () => {
 
   it("shows minutes within the first hour, at least 1m", () => {
     expect(timeAgo("2026-12-02", hoursBefore(0.2))).toBe("12m ago");
-    expect(timeAgo("2026-12-02", hoursBefore(59 / 60))).toBe("59m ago");
+    expect(timeAgo("2026-12-02", hoursBefore(3599 / 3600))).toBe("59m ago");
     expect(timeAgo("2026-12-02", hoursBefore(10 / 3600))).toBe("1m ago");
   });
 
@@ -44,6 +44,7 @@ describe("timeAgo", () => {
   });
 
   it("shows months for an old film even if it was logged just now", () => {
+    expect(timeAgo("2026-10-25", hoursBefore(10 / 3600))).toBe("1mo ago");
     expect(timeAgo("2026-10-25", hoursBefore(1))).toBe("1mo ago");
   });
 
