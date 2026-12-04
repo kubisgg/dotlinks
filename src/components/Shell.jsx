@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { MdFavorite, MdRefresh, MdStar } from "react-icons/md";
 import { detectClient } from "../lib/client.js";
 import { starParts, timeAgo } from "../lib/film.js";
+import { uptimeDays } from "../lib/uptime.js";
 
 // Dimming with opacity also fades the ::selection highlight, so dimmed text
 // gets a pre-mixed color instead.
@@ -327,6 +328,9 @@ function FilmValue({ film }) {
 }
 
 function NeofetchOutput({ bio, film }) {
+  // The page is prerendered at build time, so the count has to come from the visitor's clock.
+  const [days, setDays] = useState(null);
+  useEffect(() => setDays(uptimeDays()), []);
   return (
     <div className="neofetch">
       <AsciiPortrait />
@@ -356,7 +360,7 @@ function NeofetchOutput({ bio, film }) {
           }}
         >
           <InfoRow k="OS" v="kubisOS · rolling" />
-          <InfoRow k="Uptime" v="∞ days" />
+          <InfoRow k="Uptime" v={`${days ?? "∞"} days`} />
           <InfoRow k="Shell" v="kbsh v1.0.0" />
           <InfoRow k="Bio" v={bio ?? PROFILE.bio} />
           {film && <InfoRow k="Last seen" v={<FilmValue film={film} />} />}
