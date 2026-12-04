@@ -206,7 +206,7 @@ function Stage({ scenes, onDone, skip }) {
       onDone && onDone();
       return;
     }
-    if (currentScene.kind === "type" && typedDone) {
+    if (currentScene.kind === "type" && typedDone && currentScene.ready !== false) {
       const id = setTimeout(
         () => setStep((s) => s + 1),
         currentScene.after || 120,
@@ -220,7 +220,7 @@ function Stage({ scenes, onDone, skip }) {
       );
       return () => clearTimeout(id);
     }
-  }, [step, typedDone, skip]);
+  }, [step, typedDone, skip, currentScene?.ready]);
 
   useEffect(() => {
     if (step >= scenes.length && !done) {
@@ -466,11 +466,14 @@ function WindowChrome({ children, title }) {
   );
 }
 
+const FILM_WAIT_MS = 1500;
+
 export default function App({ links, bio }) {
   const [selected, setSelected] = useState(0);
   const [skipIntro, setSkipIntro] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [film, setFilm] = useState(null);
+  const [filmSettled, setFilmSettled] = useState(false);
   const [client, setClient] = useState("on web");
 
   useEffect(() => {
@@ -478,11 +481,22 @@ export default function App({ links, bio }) {
     if (detected) setClient(detected);
   }, []);
 
+  // neofetch holds its output until the film arrives, like a command still
+  // running. A film that misses the deadline is dropped so it can't push the
+  // page down; the request still warms the CDN cache for the next visit.
   useEffect(() => {
+    let settled = false;
+    const settle = (value) => {
+      if (settled) return;
+      settled = true;
+      if (value) setFilm(value);
+      setFilmSettled(true);
+    };
+    const timer = setTimeout(settle, FILM_WAIT_MS);
     fetch("/api/letterboxd")
       .then((r) => (r.ok ? r.json() : null))
-      .then(setFilm)
-      .catch(() => {});
+      .then(settle, () => settle());
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -508,7 +522,7 @@ export default function App({ links, bio }) {
   }, [introDone, selected, links]);
 
   const scenes = [
-    { kind: "type", text: "neofetch", speed: 28, after: 80 },
+    { kind: "type", text: "neofetch", speed: 28, after: 80, ready: filmSettled },
     { kind: "output", node: <NeofetchOutput bio={bio} film={film} />, after: 280 },
     { kind: "type", text: "ls links/", speed: 26, after: 60 },
     {

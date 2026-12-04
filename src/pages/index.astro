@@ -60,19 +60,11 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={`${title} terminal with the red ASCII K logo`} />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/api/letterboxd" as="fetch" crossorigin />
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <!-- The request above only serves the latin subset. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&text=↗∞█╗║╔╝═╚&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/jetbrains-mono-symbols.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <Shell links={links} bio={bio} client:load />

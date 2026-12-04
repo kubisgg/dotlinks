@@ -43,7 +43,7 @@ const json = (body, status, cache) =>
 // the last good film for a week while Letterboxd is down. A feed without films
 // is treated as an error too, so a Cloudflare challenge page served with 200
 // can't overwrite the cached film.
-const CACHE = "public, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=604800";
+const CACHE = "public, s-maxage=3600, stale-while-revalidate=2592000, stale-if-error=604800";
 
 export async function GET() {
   if (!USER) return json(null, 404, "no-store");
