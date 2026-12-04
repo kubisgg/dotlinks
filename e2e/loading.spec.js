@@ -126,19 +126,6 @@ test("prints neofetch without a film that misses the deadline", async ({ page })
   expect((await recorded(page)).heights).toHaveLength(1);
 });
 
-test("drops a film that arrives after the intro was skipped", async ({ page }) => {
-  const deliverFilm = await openPaused(page);
-  await page.locator(".last-login").click();
-  // The clock hasn't moved, so only the skip can have finished the intro.
-  await expect(page.getByText("ls links/")).toBeVisible();
-
-  await deliverFilm();
-  await advance(page, 2000);
-
-  await expect(page.getByText("Last seen")).toHaveCount(0);
-  expect((await recorded(page)).heights).toHaveLength(1);
-});
-
 test("renders uptime as a number from the first frame", async ({ page }) => {
   const deliverFilm = await openPaused(page);
   await deliverFilm();

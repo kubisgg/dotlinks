@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { MdFavorite, MdRefresh, MdStar } from "react-icons/md";
 import { detectClient } from "../lib/client.js";
 import { filmWithin, starParts, timeAgo } from "../lib/film.js";
@@ -186,26 +186,20 @@ function LinkRow({ link, selected, onSelect, onOpen, index }) {
   );
 }
 
-function Stage({ scenes, onDone, skip }) {
+function Stage({ scenes, onDone }) {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
 
   const currentScene = scenes[step];
   const isType = currentScene && currentScene.kind === "type";
   const [typed, typedDone] = useTypewriter(
-    isType && !skip ? currentScene.text : "",
+    isType ? currentScene.text : "",
     currentScene && currentScene.speed ? currentScene.speed : 24,
-    isType && !skip,
+    isType,
   );
 
   useEffect(() => {
     if (!currentScene) return;
-    if (skip) {
-      setStep(scenes.length);
-      setDone(true);
-      onDone && onDone();
-      return;
-    }
     if (currentScene.kind === "type" && typedDone && currentScene.ready !== false) {
       const id = setTimeout(
         () => setStep((s) => s + 1),
@@ -220,7 +214,7 @@ function Stage({ scenes, onDone, skip }) {
       );
       return () => clearTimeout(id);
     }
-  }, [step, typedDone, skip, currentScene?.ready]);
+  }, [step, typedDone, currentScene?.ready]);
 
   useEffect(() => {
     if (step >= scenes.length && !done) {
@@ -237,7 +231,7 @@ function Stage({ scenes, onDone, skip }) {
         </div>
       ))}
       {currentScene && currentScene.kind === "type" && !done && (
-        <PromptLine text={skip ? currentScene.text : typed} cursor />
+        <PromptLine text={typed} cursor />
       )}
     </div>
   );
@@ -470,11 +464,9 @@ const FILM_WAIT_MS = 1500;
 
 export default function App({ links, bio }) {
   const [selected, setSelected] = useState(0);
-  const [skipIntro, setSkipIntro] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [film, setFilm] = useState(null);
   const [filmSettled, setFilmSettled] = useState(false);
-  const introSkipped = useRef(false);
   const [client, setClient] = useState("on web");
 
   useEffect(() => {
@@ -483,13 +475,13 @@ export default function App({ links, bio }) {
   }, []);
 
   // neofetch holds its output until the film arrives, like a command still
-  // running. A film that misses the deadline, or arrives after the intro was
-  // skipped, is dropped so it can't push the page down; the request still
-  // warms the CDN cache for the next visit. index.astro starts the request
-  // before hydration and leaves it out when Letterboxd isn't configured.
+  // running. A film that misses the deadline is dropped so it can't push the
+  // page down; the request still warms the CDN cache for the next visit.
+  // index.astro starts the request before hydration and leaves it out when
+  // Letterboxd isn't configured.
   useEffect(() => {
     filmWithin(window.filmRequest, FILM_WAIT_MS).then((value) => {
-      if (value && !introSkipped.current) setFilm(value);
+      if (value) setFilm(value);
       setFilmSettled(true);
     });
   }, []);
@@ -535,11 +527,6 @@ export default function App({ links, bio }) {
 
   return (
     <div
-      onClick={() => {
-        if (introDone) return;
-        introSkipped.current = true;
-        setSkipIntro(true);
-      }}
       style={{
         minHeight: "100dvh",
         width: "100%",
@@ -562,11 +549,7 @@ export default function App({ links, bio }) {
           </span>
         </div>
 
-        <Stage
-          scenes={scenes}
-          skip={skipIntro}
-          onDone={() => setIntroDone(true)}
-        />
+        <Stage scenes={scenes} onDone={() => setIntroDone(true)} />
 
         {introDone && (
           <div style={{ padding: "4px 0" }}>
